@@ -1,0 +1,21 @@
+services:
+  betcontrol:
+    build: .
+    # ou use a imagem publicada: image: usuario/betcontrol:latest
+    container_name: betcontrol
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - JWT_SECRET=${JWT_SECRET:-troque-este-segredo}
+      - FOOTBALL_PROVIDER=${FOOTBALL_PROVIDER:-sofascore,espn,apifootball,footballdata,demo}
+      - API_FOOTBALL_KEY=${API_FOOTBALL_KEY:-}
+      - FOOTBALL_DATA_KEY=${FOOTBALL_DATA_KEY:-}
+    volumes:
+      - betcontrol-data:/app/data
+
+volumes:
+  betcontrol-data:

@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: betcontrol
+    runtime: node
+    region: oregon            # ou sa-east1 quando disponível na sua conta
+    plan: starter
+    buildCommand: npm install --omit=dev
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATA_DIR
+        value: /var/data
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FOOTBALL_PROVIDER
+        value: sofascore,espn,apifootball,footballdata,demo
+      - key: API_FOOTBALL_KEY
+        sync: false           # preencha pelo painel da Render
+      - key: FOOTBALL_DATA_KEY
+        sync: false
+    disk:
+      name: betcontrol-data
+      mountPath: /var/data
+      sizeGB: 1

@@ -1,0 +1,29 @@
+{
+  "name": "betcontrol",
+  "version": "1.0.0",
+  "description": "Sistema de controle de apostas esportivas com dashboard, casas de apostas, jogos do dia e resultados ao vivo",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "check": "node scripts/check-syntax.js",
+    "test": "node scripts/smoke.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^11.10.0",
+    "cookie-parser": "^1.4.6",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "express-rate-limit": "^7.4.0",
+    "jsonwebtoken": "^9.0.2"
+  },
+  "license": "MIT",
+  "private": true,
+  "devDependencies": {
+    "jsdom": "^24.0.0"
+  }
+}

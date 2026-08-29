@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>BetControl — Controle de Apostas Esportivas</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2300C46A'/%3E%3Cpath d='M9 22V10h6a3.5 3.5 0 0 1 1.2 6.8A3.6 3.6 0 0 1 17 22h-2.3l-.6-5.2H12V22H9zm3-7.7h2.6a1.6 1.6 0 0 0 0-3.2H12v3.2z' fill='%23063018'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+
+<!-- ============ TELA DE LOGIN ============ -->
+<div id="auth-screen" class="auth-screen">
+  <div class="auth-bg"></div>
+  <div class="auth-card">
+    <div class="auth-brand">
+      <div class="brand-logo">BC</div>
+      <div>
+        <h1>BetControl</h1>
+        <p>Controle profissional das suas apostas esportivas</p>
+      </div>
+    </div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" data-auth-tab="login">Entrar</button>
+      <button class="auth-tab" data-auth-tab="register">Criar conta</button>
+    </div>
+
+    <form id="auth-form" autocomplete="on">
+      <div class="field" id="field-name" style="display:none">
+        <label for="auth-name">Seu nome</label>
+        <input id="auth-name" type="text" placeholder="Como devemos te chamar?" autocomplete="name" />
+      </div>
+      <div class="field">
+        <label for="auth-email">E-mail</label>
+        <input id="auth-email" type="email" placeholder="seu@email.com" autocomplete="username" required />
+      </div>
+      <div class="field">
+        <label for="auth-password">Senha</label>
+        <div class="input-with-action">
+          <input id="auth-password" type="password" placeholder="mínimo 6 caracteres" autocomplete="current-password" required />
+          <button type="button" class="input-action" id="toggle-password" aria-label="Mostrar senha">👁</button>
+        </div>
+      </div>
+
+      <div class="auth-error" id="auth-error"></div>
+      <button class="btn btn-primary btn-block" id="auth-submit" type="submit">Entrar</button>
+    </form>
+
+    <ul class="auth-benefits">
+      <li>Dashboard completo de lucros, perdas e ROI</li>
+      <li>Saldo e lucro individual por casa de apostas</li>
+      <li>Jogos do dia, oportunidades e bilhetes sugeridos</li>
+      <li>Resultados ao vivo em tempo real</li>
+      <li>Seus dados são privados — cada usuário vê somente o seu</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ============ APLICATIVO ============ -->
+<div id="app" class="app hidden">
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand-logo small">BC</div>
+      <div class="brand-text">
+        <strong>BetControl</strong>
+        <span id="topbar-bankroll">Banca: R$ 0,00</span>
+      </div>
+    </div>
+
+    <nav class="nav" id="main-nav">
+      <button class="nav-item active" data-view="dashboard">Dashboard</button>
+      <button class="nav-item" data-view="newbet">Lançar aposta</button>
+      <button class="nav-item" data-view="bets">Minhas apostas</button>
+      <button class="nav-item" data-view="games">Jogos do dia</button>
+      <button class="nav-item" data-view="houses">Casas</button>
+      <button class="nav-item" data-view="settings">Configurações</button>
+    </nav>
+
+    <div class="topbar-right">
+      <span class="pill" id="provider-pill" title="Origem dos dados">carregando…</span>
+      <div class="user-chip" id="user-chip" title="Sua conta">
+        <span class="avatar" id="user-avatar">U</span>
+        <span id="user-name">Usuário</span>
+      </div>
+      <button class="btn btn-ghost btn-sm" id="logout-btn">Sair</button>
+    </div>
+  </header>
+
+  <main class="main" id="main">
+
+    <!-- ---------- DASHBOARD ---------- -->
+    <section class="view active" id="view-dashboard">
+      <div class="view-head">
+        <div>
+          <h2>Dashboard</h2>
+          <p class="muted">Visão macro do seu desempenho</p>
+        </div>
+        <div class="view-actions">
+          <select id="dash-period" class="input-sm">
+            <option value="">Todo o período</option>
+            <option value="7">Últimos 7 dias</option>
+            <option value="30">Últimos 30 dias</option>
+            <option value="90">Últimos 90 dias</option>
+            <option value="year">Este ano</option>
+          </select>
+          <button class="btn btn-primary" id="btn-new-bet">+ Nova aposta</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="kpi-grid"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h3>Evolução do lucro</h3>
+            <span class="muted" id="evolution-subtitle">Lucro acumulado</span>
+          </div>
+          <div class="chart-wrap" id="chart-evolution"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h3>Lucro por casa de apostas</h3>
+            <span class="muted">Resultado já fechado</span>
+          </div>
+          <div class="chart-wrap" id="chart-houses"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>Visão macro por casa</h3>
+          <span class="muted">Quanto você tem e quanto lucrou em cada casa</span>
+        </div>
+        <div class="table-scroll">
+          <table class="table" id="table-houses">
+            <thead>
+              <tr>
+                <th>Casa</th><th class="num">Saldo na casa</th><th class="num">Depositado</th>
+                <th class="num">Apostado</th><th class="num">Retornado</th>
+                <th class="num">Lucro</th><th class="num">ROI</th><th class="num">Apostas</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3>Desempenho por mercado</h3></div>
+          <div class="table-scroll">
+            <table class="table" id="table-markets">
+              <thead><tr><th>Mercado</th><th class="num">Apostas</th><th class="num">Stake</th><th class="num">Lucro</th><th class="num">ROI</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Desempenho por liga</h3></div>
+          <div class="table-scroll">
+            <table class="table" id="table-leagues">
+              <thead><tr><th>Liga</th><th class="num">Apostas</th><th class="num">Stake</th><th class="num">Lucro</th><th class="num">ROI</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>Últimas apostas</h3><button class="btn btn-ghost btn-sm" data-goto="bets">Ver todas</button></div>
+        <div id="recent-bets" class="recent-list"></div>
+      </div>
+    </section>
+
+    <!-- ---------- NOVA APOSTA ---------- -->
+    <section class="view" id="view-newbet">
+      <div class="view-head">
+        <div><h2>Lançar aposta</h2><p class="muted">Registre entradas simples ou bilhetes múltiplos</p></div>
+        <div class="segmented">
+          <button class="seg active" data-bet-type="simple">Simples</button>
+          <button class="seg" data-bet-type="multiple">Múltipla (bilhete)</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3>Dados da aposta</h3></div>
+
+          <div class="field">
+            <label>Buscar jogo do dia (opcional)</label>
+            <div class="inline">
+              <input id="bet-match-search" type="text" placeholder="Digite o time ou liga…" autocomplete="off" />
+              <button class="btn btn-ghost btn-sm" id="btn-refresh-matches" title="Recarregar jogos">↻</button>
+            </div>
+            <div id="match-suggestions" class="suggestions"></div>
+          </div>
+
+          <div id="simple-fields">
+            <div class="field-row">
+              <div class="field">
+                <label>Evento / Confronto</label>
+                <input id="bet-event" type="text" placeholder="Ex.: Flamengo x Palmeiras" />
+              </div>
+              <div class="field small">
+                <label>Data do evento</label>
+                <input id="bet-event-date" type="date" />
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label>Mercado</label>
+                <select id="bet-market">
+                  <option value="1X2">Resultado da partida (1X2)</option>
+                  <option value="Dupla chance">Dupla chance</option>
+                  <option value="Over/Under gols">Over/Under gols</option>
+                  <option value="Ambas as equipes marcam">Ambas as equipes marcam</option>
+                  <option value="Handicap asiático">Handicap asiático</option>
+                  <option value="Handicap europeu">Handicap europeu</option>
+                  <option value="Escanteios">Escanteios</option>
+                  <option value="Cartões">Cartões</option>
+                  <option value="Jogador">Jogador (gol/assist.)</option>
+                  <option value="Outro">Outro / personalizado</option>
+                </select>
+              </div>
+              <div class="field small" id="field-line" style="display:none">
+                <label>Linha</label>
+                <input id="bet-line" type="number" step="0.25" placeholder="2.5" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Sua seleção</label>
+              <select id="bet-selection"></select>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label>Liga / Competição</label>
+                <input id="bet-league" type="text" placeholder="Ex.: Brasileirão Série A" />
+              </div>
+              <div class="field small">
+                <label>Esporte</label>
+                <select id="bet-sport">
+                  <option>Futebol</option><option>Basquete</option><option>Tênis</option>
+                  <option>Baseball</option><option>Futebol Americano</option><option>eSports</option><option>Outro</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div id="multiple-fields" style="display:none">
+            <div class="field">
+              <label>Adicionar seleções ao bilhete</label>
+              <div class="inline">
+                <input id="leg-search" type="text" placeholder="Buscar jogo do dia…" autocomplete="off" />
+              </div>
+              <div id="leg-suggestions" class="suggestions"></div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label>Mercado da seleção</label>
+                <select id="leg-market">
+                  <option value="1X2">Resultado (1X2)</option>
+                  <option value="Over/Under gols">Over/Under gols</option>
+                  <option value="Ambas as equipes marcam">Ambas marcam</option>
+                  <option value="Dupla chance">Dupla chance</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Seleção</label>
+                <select id="leg-selection"></select>
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field small">
+                <label>Linha (se houver)</label>
+                <input id="leg-line" type="number" step="0.25" placeholder="2.5" />
+              </div>
+              <div class="field small">
+                <label>Odd</label>
+                <input id="leg-odd" type="number" step="0.01" min="1" placeholder="1.80" />
+              </div>
+              <div class="field small">
+                <label>&nbsp;</label>
+                <button class="btn btn-ghost btn-block" id="btn-add-leg">+ Adicionar</button>
+              </div>
+            </div>
+            <div id="legs-list" class="legs-list"></div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label>Casa de apostas</label>
+              <select id="bet-bookmaker"></select>
+            </div>
+            <div class="field small">
+              <label>Odd</label>
+              <input id="bet-odd" type="number" step="0.01" min="1" placeholder="2.00" />
+            </div>
+            <div class="field small">
+              <label>Valor apostado (R$)</label>
+              <input id="bet-stake" type="number" step="0.01" min="0" placeholder="50,00" />
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label>Probabilidade de acerto (%)</label>
+              <div class="inline">
+                <input id="bet-prob" type="number" step="0.1" min="0" max="100" placeholder="auto" />
+                <button class="btn btn-ghost btn-sm" id="btn-calc-prob" title="Calcular com o modelo estatístico">Calcular</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>Observações</label>
+              <input id="bet-notes" type="text" placeholder="Ex.: análise, grelha, sentimento…" />
+            </div>
+          </div>
+
+          <label class="checkline">
+            <input type="checkbox" id="bet-auto-settle" checked />
+            <span>Fechar automaticamente quando o jogo terminar</span>
+          </label>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Resumo da entrada</h3></div>
+          <div class="summary" id="bet-summary"></div>
+          <div class="field">
+            <label>Dica de stake (Kelly fracionado)</label>
+            <div class="kelly-box" id="kelly-box">Informe odd e probabilidade para ver a sugestão.</div>
+          </div>
+          <div class="field">
+            <label>Atalhos de stake</label>
+            <div class="stake-shortcuts" id="stake-shortcuts"></div>
+          </div>
+          <button class="btn btn-primary btn-block btn-lg" id="btn-save-bet">Salvar aposta</button>
+          <p class="muted tiny" id="save-hint">A aposta entra como pendente e passa a contar no dashboard quando for fechada.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- MINHAS APOSTAS ---------- -->
+    <section class="view" id="view-bets">
+      <div class="view-head">
+        <div><h2>Minhas apostas</h2><p class="muted">Feche os resultados para alimentar o dashboard</p></div>
+      </div>
+
+      <div class="filters">
+        <input id="filter-search" class="input-sm" type="text" placeholder="Buscar time, liga, mercado…" />
+        <select id="filter-status" class="input-sm">
+          <option value="all">Todas</option>
+          <option value="pending">Pendentes</option>
+          <option value="won">Ganhas</option>
+          <option value="lost">Perdidas</option>
+          <option value="void">Anuladas</option>
+          <option value="cashout">Cashout</option>
+        </select>
+        <select id="filter-house" class="input-sm"><option value="">Todas as casas</option></select>
+        <input id="filter-from" class="input-sm" type="date" />
+        <input id="filter-to" class="input-sm" type="date" />
+        <button class="btn btn-ghost btn-sm" id="btn-clear-filters">Limpar</button>
+      </div>
+
+      <div class="card">
+        <div class="table-scroll">
+          <table class="table" id="table-bets">
+            <thead>
+              <tr>
+                <th>Data</th><th>Evento</th><th>Mercado / Seleção</th><th>Casa</th>
+                <th class="num">Stake</th><th class="num">Odd</th><th class="num">Prob.</th>
+                <th class="num">Retorno previsto</th><th class="num">Lucro</th><th>Situação</th><th class="num">Ações</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div id="bets-empty" class="empty">Nenhuma aposta encontrada.</div>
+      </div>
+    </section>
+
+    <!-- ---------- JOGOS DO DIA ---------- -->
+    <section class="view" id="view-games">
+      <div class="view-head">
+        <div><h2>Jogos do dia</h2><p class="muted" id="games-subtitle">Carregando…</p></div>
+        <div class="view-actions">
+          <input id="games-date" class="input-sm" type="date" />
+          <button class="btn btn-ghost btn-sm" id="btn-games-refresh">↻ Atualizar</button>
+        </div>
+      </div>
+
+      <div id="games-demo-warning" class="alert alert-warn hidden">
+        <strong>Dados de demonstração.</strong> Não foi possível consultar as fontes ao vivo a partir deste servidor
+        (o Sofascore e a ESPN bloqueiam acessos vindos de datacenter). Ao publicar o sistema em um servidor próprio,
+        em uma VPS ou com uma chave de API, os dados reais passam a ser carregados automaticamente.
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>🔥 Melhores oportunidades</h3><span class="muted" id="opportunities-sub"></span></div>
+        <div id="opportunities" class="cards-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>🎟️ Bilhetes sugeridos</h3><span class="muted">Combinações geradas pelo modelo probabilístico</span></div>
+        <div id="tickets" class="cards-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>Todos os jogos</h3>
+          <div class="inline">
+            <input id="games-filter" class="input-sm" type="text" placeholder="Filtrar por time ou liga…" />
+          </div>
+        </div>
+        <div id="games-list" class="games-list"></div>
+      </div>
+    </section>
+
+    <!-- ---------- CASAS ---------- -->
+    <section class="view" id="view-houses">
+      <div class="view-head">
+        <div><h2>Casas de apostas</h2><p class="muted">Quanto você tem parado e quanto já lucrou em cada casa</p></div>
+        <div class="view-actions">
+          <button class="btn btn-ghost btn-sm" id="btn-new-house">+ Nova casa</button>
+          <button class="btn btn-primary btn-sm" id="btn-new-transaction">+ Depósito / Saque</button>
+        </div>
+      </div>
+
+      <div id="houses-grid" class="houses-grid"></div>
+
+      <div class="card">
+        <div class="card-head"><h3>Movimentações</h3><span class="muted">Depósitos, saques e bônus</span></div>
+        <div class="table-scroll">
+          <table class="table" id="table-transactions">
+            <thead><tr><th>Data</th><th>Casa</th><th>Tipo</th><th class="num">Valor</th><th>Obs.</th><th class="num">Ações</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- CONFIGURAÇÕES ---------- -->
+    <section class="view" id="view-settings">
+      <div class="view-head">
+        <div><h2>Configurações</h2><p class="muted">Preferências, banca e fontes de dados</p></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3>Banca e gestão de risco</h3></div>
+          <div class="field">
+            <label>Banca inicial / bankroll (R$)</label>
+            <input id="set-bankroll" type="number" step="0.01" min="0" />
+            <p class="tiny muted">Usada para calcular a stake sugerida pelo critério de Kelly.</p>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>Fração de Kelly</label>
+              <input id="set-kelly" type="number" step="0.05" min="0.05" max="1" />
+              <p class="tiny muted">0,25 = um quarto do Kelly cheio (recomendado).</p>
+            </div>
+            <div class="field">
+              <label>Teto da stake (% da banca)</label>
+              <input id="set-kelly-cap" type="number" step="0.01" min="0.01" max="1" />
+              <p class="tiny muted">Ex.: 0,05 = nunca mais de 5% da banca por aposta.</p>
+            </div>
+          </div>
+          <div class="field">
+            <label>EV mínimo para as oportunidades</label>
+            <input id="set-min-ev" type="number" step="0.01" min="0" max="1" />
+            <p class="tiny muted">Ex.: 0,03 = exige ao menos 3% de valor esperado.</p>
+          </div>
+          <label class="checkline"><input type="checkbox" id="set-auto-settle" /><span>Fechar apostas automaticamente com o resultado ao vivo</span></label>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Fontes de dados esportivos</h3></div>
+          <div id="provider-status" class="provider-status"></div>
+          <div class="field">
+            <label>Chave API-Football (api-sports.io)</label>
+            <input id="set-api-football" type="text" placeholder="cole aqui sua chave gratuita" />
+          </div>
+          <div class="field">
+            <label>Chave football-data.org</label>
+            <input id="set-football-data" type="text" placeholder="cole aqui sua chave gratuita" />
+          </div>
+          <p class="tiny muted">
+            Sem chave, o sistema usa Sofascore e ESPN diretamente. A cadeia é tentada nesta ordem:
+            Sofascore → ESPN → API-Football → football-data.org → demonstração.
+          </p>
+          <div class="field-row">
+            <div class="field">
+              <label>Velocidade do ticker</label>
+              <select id="set-ticker-speed">
+                <option value="slow">Lenta</option><option value="normal">Normal</option><option value="fast">Rápida</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Ticker ao vivo</label>
+              <select id="set-ticker-enabled">
+                <option value="1">Ativado</option><option value="0">Desativado</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3>Sua conta</h3></div>
+          <div class="field-row">
+            <div class="field"><label>Nome</label><input id="set-name" type="text" /></div>
+            <div class="field"><label>E-mail</label><input id="set-email" type="email" disabled /></div>
+          </div>
+          <button class="btn btn-primary btn-sm" id="btn-save-settings">Salvar preferências</button>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Alterar senha</h3></div>
+          <div class="field"><label>Senha atual</label><input id="pw-current" type="password" /></div>
+          <div class="field"><label>Nova senha</label><input id="pw-new" type="password" /></div>
+          <button class="btn btn-ghost btn-sm" id="btn-change-password">Alterar senha</button>
+          <div class="field" style="margin-top:18px">
+            <label>Zona de perigo</label>
+            <button class="btn btn-danger btn-sm" id="btn-export">Exportar minhas apostas (CSV)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Ticker de resultados ao vivo -->
+  <div class="ticker" id="ticker">
+    <div class="ticker-label"><span class="dot"></span> AO VIVO</div>
+    <div class="ticker-viewport">
+      <div class="ticker-track" id="ticker-track"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast / notificações -->
+<div id="toasts" class="toasts"></div>
+
+<!-- Modal genérico -->
+<div id="modal" class="modal hidden">
+  <div class="modal-backdrop" data-close-modal></div>
+  <div class="modal-card">
+    <div class="modal-head"><h3 id="modal-title">Título</h3><button class="btn btn-ghost btn-sm" data-close-modal>✕</button></div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-foot" id="modal-foot"></div>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>
